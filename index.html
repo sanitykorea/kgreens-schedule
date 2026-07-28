@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>녹색당 일정 한 눈에 보기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --ink:#191919; --ink2:#55554f; --ink3:#8a8a82; --faint:#a9a9a1;
+    --border:#e6e6df; --border2:#ecece5; --border3:#dcdcd4; --head:#f2f2ec;
+    --green:#62bb46; --green-deep:#3c8b2e; --green-tint:#eef7e8;
+    --teal:#2b9d8f; --olive:#9aa73a; --forest:#2d6a4f;
+    --sun:#c25450; --sat:#5a7fa8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fafaf8}
+  body{font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);}
+  a{color:var(--green-deep);text-decoration:none}
+  a:hover{color:var(--green)}
+  ::selection{background:#d9f0cf}
+  .wrap{max-width:1200px;margin:0 auto;padding:56px 44px 88px;word-break:keep-all}
+  h1,h2,h3{margin:0}
+  .sq{display:inline-block;flex:none}
+  .sec{margin-top:76px}
+  .h2row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .h2{font-size:21px;font-weight:800;letter-spacing:-0.01em}
+  .cap{font-size:12.5px;color:var(--faint)}
+  .pre{white-space:pre-line;text-wrap:pretty}
+  .loading{color:#b0b0a8;font-size:13.5px}
+
+  /* header + week */
+  .top{display:grid;grid-template-columns:minmax(260px,320px) 1fr;gap:40px;align-items:stretch}
+  .top-left{display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+  .h1{font-size:46px;line-height:1.18;font-weight:800;letter-spacing:-0.02em;margin:18px 0 0}
+  .intro{margin:0 0 14px;font-size:15px;line-height:1.65;color:var(--ink2);text-wrap:pretty}
+  .foot{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--border);padding-top:13px}
+  .foot p{margin:0;font-size:12.5px;line-height:1.6;color:var(--ink3);text-wrap:pretty}
+  .foot .mk{color:var(--green-deep);font-weight:700}
+  .weekcard{background:#fff;border:1px solid var(--border);border-top:3px solid var(--green);padding:26px 30px 18px;display:flex;flex-direction:column;min-width:0}
+  .weekhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .weekhead h2{font-size:19px;font-weight:800;letter-spacing:-0.01em}
+  .chip{background:var(--green-tint);color:var(--green-deep);font-size:13px;font-weight:700;padding:3px 10px}
+  .weekgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;margin-top:20px;flex:1}
+  .worg{min-width:0}
+  .worg-h{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--border2)}
+  .worg-h span:last-child{font-size:14px;font-weight:800}
+  .wtext{margin-top:10px;font-size:14px;line-height:1.55;color:#2c2c28}
+
+  /* calendar */
+  .calbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .calnav{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .navbtn{height:32px;min-width:32px;border:1px solid var(--border3);background:#fff;font-size:16px;color:var(--ink2);cursor:pointer;padding:0;line-height:1}
+  .navbtn:hover{border-color:var(--green);color:var(--green-deep)}
+  .navtoday{font-size:13px;font-weight:700;padding:0 12px}
+  .caltitle{font-size:17px;font-weight:800;min-width:108px;text-align:center}
+  .callegend{display:flex;align-items:center;gap:7px;margin:16px 0 10px;font-size:12.5px;color:var(--ink2)}
+  .calweekhead{display:grid;grid-template-columns:repeat(7,1fr);background:var(--head);border:1px solid var(--border);border-bottom:none}
+  .calweekhead>div{padding:9px 10px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+  .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);border:1px solid var(--border)}
+  .calcell{background:#fff;min-height:96px;padding:8px 9px;min-width:0}
+  .calcell.out{background:#fbfbf7}
+  .caldnum{font-size:13px;font-weight:700;line-height:20px;min-width:20px;text-align:center}
+  .calev{display:flex;align-items:flex-start;gap:5px;margin-top:5px;min-width:0;cursor:pointer;padding:1px 2px;margin-left:-2px}
+  .calev:hover{background:var(--green-tint)}
+  .calev .sq{margin-top:4px}
+  .calev .t{font-size:11.5px;line-height:1.3;color:#3a3a35;text-wrap:pretty;word-break:break-all}
+  .calnote{margin-top:10px;font-size:12px;line-height:1.7;color:var(--faint)}
+
+  /* annual */
+  .toggle{margin-left:auto;display:flex}
+  .tbtn{height:32px;padding:0 14px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--border3);white-space:nowrap;background:#fff;color:var(--ink2)}
+  .tbtn+.tbtn{border-left:none}
+  .tbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .ath{display:grid;grid-template-columns:96px 1fr 1fr 1fr;background:var(--head);border:1px solid var(--border);border-bottom:none}
+  .ath>div{padding:12px 16px;font-size:13px;font-weight:800}
+  .ath .m{color:var(--ink2)}
+  .ath .o{display:flex;align-items:center;gap:8px}
+  .atbody{border:1px solid var(--border);background:#fff}
+  .arow{display:grid;grid-template-columns:96px 1fr 1fr 1fr}
+  .arow+.arow{border-top:1px solid var(--border2)}
+  .arow.now{background:#f4faee}
+  .arow .mcell{padding:14px 16px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+  .arow .mcell .ml{font-size:14.5px;font-weight:800}
+  .badge{font-size:11px;font-weight:700;padding:2px 7px;color:#fff}
+  .badge.g{background:var(--green)}
+  .badge.f{background:var(--forest)}
+  .acell{padding:14px 16px;font-size:13.5px;line-height:1.7;border-left:1px solid var(--border2);min-width:0;white-space:pre-line}
+  .acell.empty{color:#c4c4bc;text-align:center;white-space:normal}
+  .cards{margin-top:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .mcard{background:#fff;border:1px solid var(--border);padding:16px 18px;min-height:96px}
+  .mcard.now{background:#f4faee;border-color:var(--green)}
+  .mcard-h{display:flex;align-items:center;gap:8px}
+  .mcard-h .mm{font-size:19px;font-weight:800}
+  .grp{margin-top:12px}
+  .grp-h{display:flex;align-items:center;gap:7px}
+  .grp-h span:last-child{font-size:12.5px;font-weight:800;color:var(--ink2)}
+  .grp-t{margin-top:6px;font-size:13px;line-height:1.65;white-space:pre-line;color:#3a3a35;text-wrap:pretty}
+  .anote{margin-top:12px;font-size:12px;line-height:1.7;color:var(--faint)}
+
+  /* solidarity */
+  .sgrid{margin-top:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .scard{background:#fff;border:1px solid var(--border);padding:14px 16px 12px;min-height:96px}
+  .scard.now{background:#eef4ef;border-color:var(--forest)}
+  .scard-h{display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--border2)}
+  .scard-h .sm{font-size:18px;font-weight:800}
+  .sev{display:flex;gap:8px;align-items:flex-start;padding:8px;margin:2px -8px 0;cursor:pointer}
+  .sev:hover{background:#eef4ef}
+  .sev .sd{font-size:12px;font-weight:700;color:var(--forest);flex:none}
+  .sev .st{font-size:13px;line-height:1.45;color:#3a3a35;flex:1;min-width:0;text-wrap:pretty}
+  .sev .sc{font-size:13px;color:#c0c0b8;flex:none}
+
+  /* link cards */
+  .lgrid{margin-top:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .lcard{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--border);padding:20px 22px;color:var(--ink)}
+  .lcard .lt{flex:1;min-width:0;font-size:15.5px;font-weight:800}
+  .lcard .la{font-size:18px}
+
+  /* modal */
+  .backdrop{position:fixed;inset:0;background:rgba(20,28,20,.5);display:flex;align-items:center;justify-content:center;padding:24px;z-index:2147483000}
+  .modal{background:#fff;max-width:480px;width:100%;border-top:4px solid var(--forest);box-shadow:0 24px 60px rgba(20,30,20,.28)}
+  .modal-top{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 0}
+  .modal-org{display:flex;align-items:center;gap:8px}
+  .modal-org span:last-child{font-size:13px;font-weight:800;color:var(--forest);letter-spacing:-0.01em}
+  .xbtn{width:30px;height:30px;border:none;background:transparent;font-size:22px;line-height:1;color:#9a9a92;cursor:pointer;padding:0}
+  .xbtn:hover{color:var(--ink)}
+  .modal-body{padding:6px 24px 24px}
+  .modal-date{font-size:13px;font-weight:700;color:var(--green-deep)}
+  .modal-title{margin:6px 0 0;font-size:20px;font-weight:800;line-height:1.35;letter-spacing:-0.01em;text-wrap:pretty}
+  .kv{display:flex;gap:8px;margin-top:14px;font-size:14px;line-height:1.6}
+  .kv+.kv{margin-top:8px}
+  .kv .k{color:var(--ink3);font-weight:700;flex:none}
+  .kv .v{color:#3a3a35;text-wrap:pretty;min-width:0}
+  .kv .v.desc{white-space:pre-line;max-height:220px;overflow:auto;word-break:break-word}
+  .kv .v a{word-break:break-all}
+  .modal.cal{border-top-color:var(--green)}
+  .mbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+  .mbtn{height:38px;padding:0 16px;font-size:13.5px;font-weight:700;cursor:pointer}
+  .mbtn.out{background:#fff;color:var(--forest);border:1px solid var(--forest)}
+  .mbtn.out:hover{background:#eef4ef}
+  .mbtn.fill{background:var(--forest);color:#fff;border:1px solid var(--forest)}
+  .mbtn.fill:hover{background:#255a43}
+  .mnote{margin-top:12px;font-size:12px;color:var(--faint);line-height:1.6}
+
+  @media(max-width:900px){
+    .wrap{padding:40px 20px 64px}
+    .top{grid-template-columns:1fr;gap:28px}
+    .h1{font-size:38px}
+    .weekgrid{grid-template-columns:1fr}
+    .cards,.sgrid{grid-template-columns:repeat(2,1fr)}
+    .lgrid{grid-template-columns:1fr}
+    .ath{grid-template-columns:64px 1fr 1fr 1fr}
+    .arow{grid-template-columns:64px 1fr 1fr 1fr}
+    .acell,.ath>div{padding:10px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 1. Title + this week -->
+  <div class="top">
+    <div class="top-left">
+      <div>
+        <span class="sq" style="width:12px;height:12px;background:var(--green)"></span>
+        <h1 class="h1">녹색당 일정<br>한 눈에 보기</h1>
+      </div>
+      <div>
+        <p class="intro">전국당 · 풀뿌리정치지원단 · 조직강화TF와 사회대전환 연대회의의 주요 일정을 한 페이지에서 확인할 수 있습니다.</p>
+        <div class="foot">
+          <p><span class="mk">*</span> 풀뿌리정치지원단과 조직강화TF는 당헌 제31조(특별기구) 및 당규 11. 특별기구에 관한 규정에 의거하여 설치된 특별기구입니다.</p>
+          <p style="margin-left:14px"><span class="mk">**</span> 제13차 녹색당 대의원대회(2026)에서 승인된 ‘풀뿌리 정치 활성화’ 및 ‘당원 및 당비 확충’ 목표를 달성하기 위해 활동합니다.</p>
+        </div>
+      </div>
+    </div>
+    <div class="weekcard">
+      <div class="weekhead">
+        <h2>이번주 주요 일정</h2>
+        <span class="chip" id="weekLabel">—</span>
+        <span style="font-size:13px;color:var(--ink3)" id="weekRange"></span>
+      </div>
+      <div class="weekgrid" id="weekGrid">
+        <div class="loading">불러오는 중…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Monthly calendar (custom grid, fed by Apps Script proxy) -->
+  <div class="sec">
+    <div class="calbar">
+      <span class="sq" style="width:11px;height:11px;background:var(--green)"></span>
+      <h2 class="h2">월간 캘린더</h2>
+      <div class="calnav">
+        <button id="calPrev" class="navbtn">‹</button>
+        <span id="calTitle" class="caltitle">—</span>
+        <button id="calNext" class="navbtn">›</button>
+        <button id="calToday" class="navbtn navtoday">오늘</button>
+      </div>
+    </div>
+    <div class="callegend"><span class="sq" style="width:9px;height:9px;background:var(--green)"></span><span>office@kgreens.org 구글 캘린더</span></div>
+    <div class="calweekhead">
+      <div style="color:var(--sun)">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div style="color:var(--sat)">토</div>
+    </div>
+    <div class="calgrid" id="calGrid"></div>
+    <p class="calnote" id="calNote"></p>
+  </div>
+
+  <!-- 3. Annual schedule -->
+  <div class="sec">
+    <div class="h2row">
+      <span class="sq" style="width:11px;height:11px;background:var(--green)"></span>
+      <h2 class="h2">2026 녹색당 연간 주요 일정표</h2>
+      <div class="toggle">
+        <button class="tbtn on" id="btnTable">표로 보기</button>
+        <button class="tbtn" id="btnCards">월별 카드</button>
+      </div>
+    </div>
+    <div id="annualTable" style="margin-top:18px">
+      <div class="ath">
+        <div class="m">월</div>
+        <div class="o"><span class="sq" style="width:9px;height:9px;background:var(--green)"></span><span>전국당</span></div>
+        <div class="o"><span class="sq" style="width:9px;height:9px;background:var(--teal)"></span><span>풀뿌리정치지원단</span></div>
+        <div class="o"><span class="sq" style="width:9px;height:9px;background:var(--olive)"></span><span>조직강화TF</span></div>
+      </div>
+      <div class="atbody" id="annualBody"><div class="loading" style="padding:16px">불러오는 중…</div></div>
+    </div>
+    <div id="annualCards" class="cards" style="display:none"></div>
+    <div class="anote" id="annualNotes"></div>
+  </div>
+
+  <!-- 4. Solidarity council -->
+  <div class="sec">
+    <div class="h2row">
+      <span class="sq" style="width:11px;height:11px;background:var(--forest)"></span>
+      <h2 class="h2">사회대전환 연대회의 일정</h2>
+      <span class="cap">일정을 클릭하면 상세 정보를 볼 수 있습니다</span>
+    </div>
+    <div class="sgrid" id="solGrid"></div>
+  </div>
+
+  <!-- 5. Annual plan links -->
+  <div class="sec">
+    <div class="h2row">
+      <span class="sq" style="width:11px;height:11px;background:var(--green)"></span>
+      <h2 class="h2">연간 계획 보기</h2>
+    </div>
+    <div class="lgrid">
+      <a class="lcard" href="#" style="--hv:var(--green)">
+        <span class="sq" style="width:12px;height:12px;background:var(--green)"></span>
+        <span class="lt">전국당 연간 계획</span><span class="la" style="color:var(--green-deep)">→</span>
+      </a>
+      <a class="lcard" href="#" style="--hv:var(--teal)">
+        <span class="sq" style="width:12px;height:12px;background:var(--teal)"></span>
+        <span class="lt">풀뿌리정치지원단 연간 계획</span><span class="la" style="color:var(--teal)">→</span>
+      </a>
+      <a class="lcard" href="#" style="--hv:var(--olive)">
+        <span class="sq" style="width:12px;height:12px;background:var(--olive)"></span>
+        <span class="lt">조직강화TF 연간 계획</span><span class="la" style="color:var(--olive)">→</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 6. Meeting results -->
+  <div class="sec">
+    <div class="h2row">
+      <span class="sq" style="width:11px;height:11px;background:var(--forest)"></span>
+      <h2 class="h2">사회대전환 연대회의 회의 결과 보기</h2>
+    </div>
+    <div class="lgrid">
+      <a class="lcard" href="#" target="_blank" rel="noopener" style="--hv:var(--forest)">
+        <span class="sq" style="width:12px;height:12px;background:var(--forest)"></span>
+        <span class="lt">회의록 보기</span><span class="la" style="color:var(--forest)">→</span>
+      </a>
+    </div>
+  </div>
+
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+const SHEET_ID = '1dtl-VGXTV_8owI2gc0cOZqNKxXJ564QJJXXs_tdIQtM';
+const GID_WEEKLY = '1376913449';   // 주간일정(데이터 1)
+const GID_ANNUAL = '507933559';    // 연간 일정(데이터 2)
+
+// 구글 캘린더 프록시(Apps Script 웹앱) URL — 배포 후 .../exec 주소를 여기에 붙여넣으세요.
+const CALENDAR_API_URL = 'https://script.google.com/macros/s/AKfycbwxwILIbNcpXJw4rsGP64H8bbEQmF5lhagEbdnOVJuFciea-XOOgx16EkprvDmX54HwsQ/exec';
+
+const ORGS = [
+  {name:'전국당', c:'var(--green)'},
+  {name:'풀뿌리정치지원단', c:'var(--teal)'},
+  {name:'조직강화TF', c:'var(--olive)'}
+];
+const DAY = ['일','월','화','수','목','금','토'];
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+// --- date helpers (from design) ---
+const pd = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const addD = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+function today(){ const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); }
+function monday(d){ const x=new Date(d); const w=(x.getDay()+6)%7; x.setDate(x.getDate()-w); return x; }
+function weekLabel(mon){
+  const m=mon.getMonth();
+  const w1=monday(new Date(mon.getFullYear(),m,1));
+  const idx=Math.round((mon-w1)/(7*864e5))+1;
+  const sun=addD(mon,6);
+  let label=(m+1)+'월 '+idx+'주';
+  if(sun.getMonth()!==m) label+='/'+(sun.getMonth()+1)+'월 1주';
+  return label;
+}
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const norm = s => String(s==null?'':s).replace(/\s+/g,'');
+
+// --- gviz fetch ---
+async function fetchSheet(gid){
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${gid}`;
+  const res = await fetch(url);
+  const txt = await res.text();
+  const json = JSON.parse(txt.substring(txt.indexOf('(')+1, txt.lastIndexOf(')')));
+  return json.table.rows.map(r => (r.c||[]).map(c => c ? c.v : null));
+}
+
+// --- 1. this week ---
+function renderWeek(rows){
+  const mon = monday(today());
+  const sun = addD(mon,6);
+  const label = weekLabel(mon);
+  document.getElementById('weekLabel').textContent = label;
+  document.getElementById('weekRange').textContent =
+    (mon.getMonth()+1)+'.'+mon.getDate()+'(월) – '+(sun.getMonth()+1)+'.'+sun.getDate()+'(일)';
+
+  // rows: [label, 전국당, 풀뿌리, 조직강화TF]; find matching week label
+  const match = rows.find(r => norm(r[0]) === norm(label));
+  const grid = document.getElementById('weekGrid');
+  grid.innerHTML = ORGS.map((o,i)=>{
+    const text = match ? match[i+1] : null;
+    const body = (text && String(text).trim())
+      ? `<div class="wtext pre">${esc(text)}</div>`
+      : `<div class="wtext" style="color:#b0b0a8">등록된 일정이 없습니다</div>`;
+    return `<div class="worg">
+      <div class="worg-h"><span class="sq" style="width:10px;height:10px;background:${o.c}"></span><span>${esc(o.name)}</span></div>
+      ${body}
+    </div>`;
+  }).join('');
+}
+
+// --- 3. annual ---
+let ANNUAL=[], ANNUAL_NOTES=[];
+function parseAnnual(rows){
+  const months = Array.from({length:12}, ()=>['','','']);
+  const notes = [];
+  for(const r of rows){
+    const a = r[0]==null ? '' : String(r[0]).trim();
+    const mm = a.match(/^(\d{1,2})월$/);
+    if(mm){
+      const idx = parseInt(mm[1],10)-1;
+      if(idx>=0&&idx<12) months[idx] = [r[1]||'', r[2]||'', r[3]||''];
+    } else if(!a){
+      // footnote rows: text in any organ column
+      const t = r[1]||r[2]||r[3];
+      if(t && String(t).trim().startsWith('*')) notes.push(String(t).trim());
+    }
+  }
+  ANNUAL = months; ANNUAL_NOTES = notes;
+}
+function renderAnnual(){
+  const nowM = today().getMonth()+1;
+  // table
+  document.getElementById('annualBody').innerHTML = ANNUAL.map((cells,i)=>{
+    const m=i+1, now=m===nowM;
+    const mcell = `<div class="mcell"><span class="ml">${m}월</span>${now?'<span class="badge g">이번 달</span>':''}</div>`;
+    const cs = cells.map(t=>{
+      const has = t && String(t).trim();
+      return has ? `<div class="acell pre">${esc(t)}</div>` : `<div class="acell empty">—</div>`;
+    }).join('');
+    return `<div class="arow${now?' now':''}">${mcell}${cs}</div>`;
+  }).join('');
+  // cards
+  document.getElementById('annualCards').innerHTML = ANNUAL.map((cells,i)=>{
+    const m=i+1, now=m===nowM;
+    const groups = ORGS.map((o,j)=>({o, t:cells[j]})).filter(g=>g.t && String(g.t).trim());
+    const body = groups.length
+      ? groups.map(g=>`<div class="grp"><div class="grp-h"><span class="sq" style="width:9px;height:9px;background:${g.o.c}"></span><span>${esc(g.o.name)}</span></div><div class="grp-t">${esc(g.t)}</div></div>`).join('')
+      : `<div class="grp" style="color:#b0b0a8;font-size:13px">등록된 일정이 없습니다</div>`;
+    return `<div class="mcard${now?' now':''}"><div class="mcard-h"><span class="mm">${m}월</span>${now?'<span class="badge g">이번 달</span>':''}</div>${body}</div>`;
+  }).join('');
+  // notes (fallback to the known default if sheet has none)
+  const notes = ANNUAL_NOTES.length ? ANNUAL_NOTES : ['*정기 전국위원회는 분기 1회 진행'];
+  document.getElementById('annualNotes').innerHTML = notes.map(n=>esc(n)).join('<br>');
+}
+document.getElementById('btnTable').onclick = ()=>{
+  document.getElementById('btnTable').classList.add('on');
+  document.getElementById('btnCards').classList.remove('on');
+  document.getElementById('annualTable').style.display='';
+  document.getElementById('annualCards').style.display='none';
+};
+document.getElementById('btnCards').onclick = ()=>{
+  document.getElementById('btnCards').classList.add('on');
+  document.getElementById('btnTable').classList.remove('on');
+  document.getElementById('annualCards').style.display='grid';
+  document.getElementById('annualTable').style.display='none';
+};
+
+// --- 2. monthly calendar (custom grid, events from Apps Script proxy) ---
+let CAL_LIST = [];     // raw events [{d,end,t,time,place,desc}]
+let CAL_EVENTS = {};   // 'YYYY-MM-DD' -> [event index into CAL_LIST]
+const t0 = today();
+let calY = t0.getFullYear(), calM = t0.getMonth()+1;
+
+// span each event across every day it covers (all-day DTEND is exclusive → up to end-1)
+function buildCalMap(){
+  CAL_EVENTS = {};
+  CAL_LIST.forEach((e,idx)=>{
+    let cur = pd(e.d);
+    const endExclusive = e.end && e.end>e.d ? pd(e.end) : addD(pd(e.d),1);
+    for(; cur<endExclusive; cur=addD(cur,1)){
+      const k = iso(cur);
+      (CAL_EVENTS[k]=CAL_EVENTS[k]||[]).push(idx);
+    }
+  });
+  Object.values(CAL_EVENTS).forEach(arr=>arr.sort((a,b)=>(CAL_LIST[a].time||'').localeCompare(CAL_LIST[b].time||'')));
+}
+
+function renderCal(){
+  document.getElementById('calTitle').textContent = calY+'년 '+calM+'월';
+  const todayIso = iso(t0);
+  const first = new Date(calY, calM-1, 1);
+  const start = addD(first, -first.getDay());              // Sunday on/before the 1st
+  const last = new Date(calY, calM, 0);
+  const end = addD(last, 6-last.getDay());                 // Saturday on/after last day
+  let html = '';
+  for(let d=new Date(start); d<=end; d=addD(d,1)){
+    const isoD = iso(d);
+    const inM = d.getMonth()===calM-1;
+    const isToday = isoD===todayIso;
+    let numStyle = 'color:'+(inM ? (d.getDay()===0?'var(--sun)':d.getDay()===6?'var(--sat)':'#3a3a35') : '#c8c8c0');
+    if(isToday) numStyle = 'background:var(--green);color:#fff';
+    const evs = (CAL_EVENTS[isoD]||[]).map(idx=>{
+      const e = CAL_LIST[idx];
+      const label = (e.time?e.time+' ':'')+e.t;
+      return `<div class="calev" data-idx="${idx}"><span class="sq" style="width:7px;height:7px;background:var(--green);opacity:${inM?1:0.45}"></span><span class="t">${esc(label)}</span></div>`;
+    }).join('');
+    html += `<div class="calcell${inM?'':' out'}"><div><span class="caldnum" style="${numStyle}">${d.getDate()}</span></div>${evs}</div>`;
+  }
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = html;
+  grid.querySelectorAll('.calev').forEach(el=> el.onclick = ()=> openCalModal(CAL_LIST[+el.dataset.idx]));
+}
+
+// linkify URLs inside already-escaped text
+function linkify(s){
+  return esc(s).replace(/(https?:\/\/[^\s<]+)/g, u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+}
+function openCalModal(ev){
+  const sd = pd(ev.d);
+  const endExcl = ev.end && ev.end>ev.d ? pd(ev.end) : addD(pd(ev.d),1);
+  const lastDay = addD(endExcl,-1);   // inclusive last day
+  const one = d => d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+DAY[d.getDay()]+')';
+  let dateStr = one(sd);
+  if(iso(lastDay)!==ev.d) dateStr += ' ~ '+one(lastDay);
+  else if(ev.time) dateStr += ' '+ev.time;
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `
+    <div class="backdrop" id="cmBack">
+      <div class="modal cal" id="cmPanel">
+        <div class="modal-top">
+          <div class="modal-org"><span class="sq" style="width:10px;height:10px;background:var(--green)"></span><span style="color:var(--green-deep)">office@kgreens.org 구글 캘린더</span></div>
+          <button class="xbtn" id="cmClose">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-date" style="color:var(--green-deep)">${esc(dateStr)}</div>
+          <h3 class="modal-title">${esc(ev.t)}</h3>
+          ${ev.place?`<div class="kv"><span class="k">장소</span><span class="v">${linkify(ev.place)}</span></div>`:''}
+          ${ev.desc?`<div class="kv"><span class="k">내용</span><span class="v desc">${linkify(ev.desc)}</span></div>`:''}
+        </div>
+      </div>
+    </div>`;
+  const close = ()=>{ root.innerHTML=''; document.removeEventListener('keydown', onEsc); };
+  const onEsc = e => { if(e.key==='Escape') close(); };
+  document.addEventListener('keydown', onEsc);
+  document.getElementById('cmBack').onclick = close;
+  document.getElementById('cmPanel').onclick = e => e.stopPropagation();
+  document.getElementById('cmClose').onclick = close;
+}
+document.getElementById('calPrev').onclick = ()=>{ calM--; if(calM<1){calM=12;calY--;} renderCal(); };
+document.getElementById('calNext').onclick = ()=>{ calM++; if(calM>12){calM=1;calY++;} renderCal(); };
+document.getElementById('calToday').onclick = ()=>{ calY=t0.getFullYear(); calM=t0.getMonth()+1; renderCal(); };
+
+function loadCalendar(){
+  renderCal(); // draw empty grid immediately
+  const note = document.getElementById('calNote');
+  if(!CALENDAR_API_URL || CALENDAR_API_URL.startsWith('PASTE_')){
+    note.innerHTML = '⚙ 캘린더 연동 설정 필요 — <code>apps-script/Code.gs</code> 를 구글 앱스 스크립트 웹앱으로 배포한 뒤, 생성된 <code>/exec</code> 주소를 <code>index.html</code> 의 <code>CALENDAR_API_URL</code> 에 붙여넣으세요.';
+    return;
+  }
+  note.textContent = '구글 캘린더 실시간 연동 · 불러오는 중…';
+  fetch(CALENDAR_API_URL).then(r=>r.json()).then(list=>{
+    CAL_LIST = list;
+    buildCalMap();
+    renderCal();
+    note.textContent = 'office@kgreens.org 구글 캘린더와 실시간 연동됩니다. 일정을 클릭하면 상세 정보를 볼 수 있습니다.';
+  }).catch(err=>{
+    console.error(err);
+    note.innerHTML = '<span style="color:var(--sun)">캘린더를 불러오지 못했습니다. Apps Script 배포 상태와 CALENDAR_API_URL 을 확인하세요.</span>';
+  });
+}
+
+// --- 4. solidarity (static demo data; no live source provided) ---
+const SOLIDARITY = [
+  {d:'2026-01-15', t:'2026 정기총회 및 신년 공동 기자회견', place:'정동 프란치스코 교육회관', desc:'2026년 공동사업계획 확정, 공동 대표단 선출 및 신년 기자회견.', link:'#'},
+  {d:'2026-02-27', t:'공동정책 워크숍', place:'온라인(Zoom)', desc:'기후·불평등·노동 3대 의제 공동정책 초안 검토.', link:null},
+  {d:'2026-03-14', t:'기후·불평등 공동행동', place:'광화문광장', desc:'사회대전환 요구안 발표 및 시민 캠페인.', link:'#'},
+  {d:'2026-04-16', t:'세월호 12주기 공동 추모행동', place:'안산 화랑유원지', desc:'생명·안전 사회를 위한 공동 추모.', link:null},
+  {d:'2026-05-01', t:'세계 노동절 공동집회', place:'서울광장', desc:'노동 존중·전환 사회를 위한 공동 참가.', link:'#'},
+  {d:'2026-05-30', t:'사회대전환 대토론회', place:'국회 의원회관 대회의실', desc:'전환 사회 로드맵 대토론회.', link:null},
+  {d:'2026-06-20', t:'지방선거 평가 공동포럼', place:'참여연대 아름드리홀', desc:'6.3 지방선거 결과 공동 평가와 이후 과제.', link:'#'},
+  {d:'2026-07-11', t:'여름 집중 워크숍 (1박 2일)', place:'강화도 연수원', desc:'하반기 공동사업 기획 집중 워크숍.', link:null},
+  {d:'2026-09-19', t:'기후정의행진 공동 참가', place:'세종대로 일대', desc:'기후정의행진 공동 부스 운영 및 행진.', link:'#'},
+  {d:'2026-10-24', t:'하반기 정책 대토론회', place:'정동 프란치스코 교육회관', desc:'2027 정책 방향 대토론회.', link:null},
+  {d:'2026-11-14', t:'전국 순회 간담회 (부산·광주·대전)', place:'권역별 순회', desc:'지역 시민사회와의 공동 간담회.', link:null},
+  {d:'2026-12-12', t:'2026 활동 평가 및 2027 계획 수립 총회', place:'정동 프란치스코 교육회관', desc:'연간 활동 평가와 차년도 계획 확정.', link:'#'}
+];
+const fmtDay = s => { const d=pd(s); return (d.getMonth()+1)+'.'+d.getDate()+'('+DAY[d.getDay()]+')'; };
+function renderSolidarity(){
+  const nowM = today().getMonth()+1;
+  const byMonth = {};
+  SOLIDARITY.forEach((ev,idx)=>{ const m=pd(ev.d).getMonth()+1; (byMonth[m]=byMonth[m]||[]).push({...ev, idx}); });
+  const months = Object.keys(byMonth).map(Number).sort((a,b)=>a-b);
+  document.getElementById('solGrid').innerHTML = months.map(m=>{
+    const now = m===nowM;
+    const evs = byMonth[m].map(ev=>
+      `<div class="sev" data-ev="${ev.idx}"><span class="sd">${fmtDay(ev.d)}</span><span class="st">${esc(ev.t)}</span><span class="sc">›</span></div>`
+    ).join('');
+    return `<div class="scard${now?' now':''}"><div class="scard-h"><span class="sm">${m}월</span>${now?'<span class="badge f">이번 달</span>':''}</div>${evs}</div>`;
+  }).join('');
+  document.querySelectorAll('.sev').forEach(el=>{
+    el.onclick = ()=> openModal(SOLIDARITY[parseInt(el.dataset.ev,10)]);
+  });
+}
+
+// --- modal ---
+function gcalUrl(ev){
+  const s = ev.d.replace(/-/g,'');
+  const e = ((d)=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'))(addD(pd(ev.d),1));
+  const p = new URLSearchParams({action:'TEMPLATE', text:ev.t, dates:s+'/'+e, details:ev.desc||'', location:ev.place||''});
+  return 'https://calendar.google.com/calendar/render?'+p.toString();
+}
+function openModal(ev){
+  const dd = pd(ev.d);
+  const dateStr = dd.getFullYear()+'년 '+(dd.getMonth()+1)+'월 '+dd.getDate()+'일 ('+DAY[dd.getDay()]+')';
+  const hasLink = ev.link && ev.link!=='#';
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `
+    <div class="backdrop" id="mBackdrop">
+      <div class="modal" id="mPanel">
+        <div class="modal-top">
+          <div class="modal-org"><span class="sq" style="width:10px;height:10px;background:var(--forest)"></span><span>사회대전환 연대회의</span></div>
+          <button class="xbtn" id="mClose">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-date">${esc(dateStr)}</div>
+          <h3 class="modal-title">${esc(ev.t)}</h3>
+          ${ev.place?`<div class="kv"><span class="k">장소</span><span class="v">${esc(ev.place)}</span></div>`:''}
+          ${ev.desc?`<div class="kv"><span class="k">내용</span><span class="v">${esc(ev.desc)}</span></div>`:''}
+          <div class="mbtns">
+            ${hasLink?`<button class="mbtn out" id="mLink">첨부 링크 열기 ↗</button>`:''}
+            <button class="mbtn fill" id="mGcal">구글 캘린더에 추가 ↗</button>
+          </div>
+          <div class="mnote">${ev.link
+            ? '실제 운영 시 구글 캘린더 일정에 등록된 링크가 이 버튼으로 연결됩니다.'
+            : '구글 캘린더 일정에 링크를 등록하면 이곳에 ‘첨부 링크’ 버튼이 표시됩니다.'}</div>
+        </div>
+      </div>
+    </div>`;
+  const close = ()=>{ root.innerHTML=''; document.removeEventListener('keydown', onEsc); };
+  const onEsc = e => { if(e.key==='Escape') close(); };
+  document.addEventListener('keydown', onEsc);
+  document.getElementById('mBackdrop').onclick = close;
+  document.getElementById('mPanel').onclick = e => e.stopPropagation();
+  document.getElementById('mClose').onclick = close;
+  document.getElementById('mGcal').onclick = ()=> window.open(gcalUrl(ev),'_blank','noopener');
+  if(hasLink) document.getElementById('mLink').onclick = ()=> window.open(ev.link,'_blank','noopener');
+}
+
+// --- boot ---
+renderSolidarity();
+loadCalendar();
+fetchSheet(GID_WEEKLY).then(renderWeek).catch(err=>{
+  document.getElementById('weekGrid').innerHTML =
+    `<div class="loading" style="color:#c25450">시트를 불러오지 못했습니다. <a href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit" target="_blank" rel="noopener">시트 열기</a></div>`;
+  console.error(err);
+});
+fetchSheet(GID_ANNUAL).then(rows=>{ parseAnnual(rows); renderAnnual(); }).catch(err=>{
+  document.getElementById('annualBody').innerHTML =
+    `<div class="loading" style="color:#c25450;padding:16px">시트를 불러오지 못했습니다.</div>`;
+  console.error(err);
+});
+</script>
+
+<style>
+  .lcard{transition:border-color .12s}
+  .lcard:hover{border-color:var(--hv)}
+</style>
+</body>
+</html>
